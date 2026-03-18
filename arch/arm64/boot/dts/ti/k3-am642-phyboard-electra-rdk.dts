@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Copyright (C) 2021 PHYTEC America, LLC - https://www.phytec.com
- * Author: Matt McKee <mmckee@phytec.com>
- *
- * Copyright (C) 2022 PHYTEC Messtechnik GmbH
- * Author: Wadim Egorov <w.egorov@phytec.de>
+ * Copyright (C) 2024 Verivolt America, LLC - https://www.verivolt.com/
+ * Author: Carlos Camargo <carlos.camargo@verivolt.com>
+ * Author: Andres Calderon <andres.calderon@verivolt.com>
+ * Author: Leonardo Urrego <leonardo.urrego@verivolt.com>
  *
  * Product homepage:
- * https://www.phytec.com/product/phyboard-am64x
+ * https://www.verivolt.com/
  */
 
 /dts-v1/;
@@ -22,8 +21,9 @@
 #include "k3-am64-phycore-som.dtsi"
 
 / {
-	compatible = "phytec,am642-phyboard-electra-rdk",
-		     "phytec,am64-phycore-som", "ti,am642";
+	compatible ="phytec,am642-phyboard-electra-rdk",
+				"phytec,am64-phycore-som", 
+				"ti,am642";
 	model = "PHYTEC phyBOARD-Electra-AM64x RDK";
 
 	aliases {
@@ -37,6 +37,12 @@
 	chosen {
 		stdout-path = &main_uart0;
 	};
+
+	vv {
+        compatible = "vv,pw-v4";
+        status = "okay";
+        dts-version = "pwd-0421";
+    };
 
 	can_tc1: can-phy0 {
 		compatible = "ti,tcan1042";
@@ -125,24 +131,10 @@
 				local-mac-address = [00 00 00 00 00 00];
 			};
 		};
-	};
 
-	keys {
-		compatible = "gpio-keys";
-		autorepeat;
-		pinctrl-names = "default";
-		pinctrl-0 = <&gpio_keys_pins_default>;
-
-		key-home {
-			label = "home";
-			linux,code = <KEY_HOME>;
-			gpios = <&main_gpio0 17 GPIO_ACTIVE_HIGH>;
-		};
-
-		key-menu {
-			label = "menu";
-			linux,code = <KEY_MENU>;
-			gpios = <&main_gpio0 21 GPIO_ACTIVE_HIGH>;
+		r5f_shared {
+			compatible = "vendor,device";
+			memory-region = <&main_daq_ring_buffering_dma_memory_region>;
 		};
 	};
 
@@ -151,23 +143,41 @@
 		pinctrl-names = "default";
 		pinctrl-0 = <&leds_pins_default &user_leds_pins_default>;
 
-		led-1 {
-			color = <LED_COLOR_ID_RED>;
-			gpios = <&main_gpio0 15 GPIO_ACTIVE_HIGH>;
+		rgb-g {
+			label = "RGB:Green:Heartbeat";
+			gpios = <&main_gpio0 26 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
+			linux,default-trigger = "heartbeat";
+			function = LED_FUNCTION_HEARTBEAT;
+		};
+
+		rgb-r {
+			label = "RGB:Red";
+			gpios = <&main_gpio0 30 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
 			linux,default-trigger = "mmc0";
+			function = LED_FUNCTION_DISK;
+			// linux,default-trigger = "cpu";
+			// function = LED_FUNCTION_CPU;
+		};
+
+		rgb-b {
+			label = "RGB:Blue";
+			gpios = <&main_gpio0 22 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
+			linux,default-trigger = "mmc1";
 			function = LED_FUNCTION_DISK;
 		};
 
-		led-2 {
-			color = <LED_COLOR_ID_GREEN>;
-			gpios = <&main_gpio0 16 GPIO_ACTIVE_HIGH>;
-			linux,default-trigger = "mmc1";
-			function = LED_FUNCTION_DISK;
+		rgb-w {
+			label = "RGB:White";
+			gpios = <&main_gpio0 29 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
 		};
 	};
 
 	pcie_refclk0: pcie-refclk0 {
-		status = "disabled";
+		status = "okay";
 		compatible = "gpio-gate-clock";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pcie_usb_sel_pins_default>;
@@ -185,9 +195,27 @@
 		regulator-boot-on;
 		regulator-always-on;
 	};
+/*
+	wlan_en: regulator-wlan-en {
+		compatible = "regulator-fixed";
+		regulator-name = "wlan_en";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+		gpios = <&main_gpio0 40 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&wlan_en_pins_default>;
+		vin-supply = <&vdd_3v3>;
+	};
+*/
 };
 
 &main_pmx0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&user_gpio_connector>;
+
 	can_tc1_pins_default: can-tc1-pins-default {
 		pinctrl-single,pins = <
 			AM64X_IOPAD(0x0084, PIN_OUTPUT, 7)	/* (P16) GPMC0_ADVn_ALE.GPIO0_32 */
@@ -203,13 +231,6 @@
 	clkout0_pins_default: clkout0-pins-default {
 		pinctrl-single,pins = <
 			AM64X_IOPAD(0x0274, PIN_OUTPUT, 5)	/* (A19) EXT_REFCLK1.CLKOUT0 */
-		>;
-	};
-
-	gpio_keys_pins_default: gpio-keys-pins-default {
-		pinctrl-single,pins = <
-			AM64X_IOPAD(0x0044, PIN_INPUT, 7)	/* (T18) GPMC0_AD2.GPIO0_17 */
-			AM64X_IOPAD(0x0054, PIN_INPUT, 7)	/* (V20) GPMC0_AD6.GPIO0_21 */
 		>;
 	};
 
@@ -256,12 +277,27 @@
 		>;
 	};
 
+	main_i2c0_pins_default: main-i2c0-pins-default {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x0260, PIN_INPUT_PULLUP, 0)	/* (A18) I2C1_SCL */
+			AM64X_IOPAD(0x0264, PIN_INPUT_PULLUP, 0)	/* (B18) I2C1_SDA */
+		>;
+	};
+	
 	main_i2c1_pins_default: main-i2c1-pins-default {
 		pinctrl-single,pins = <
 			AM64X_IOPAD(0x0268, PIN_INPUT, 0)	/* (C18) I2C1_SCL */
 			AM64X_IOPAD(0x026c, PIN_INPUT, 0)	/* (B19) I2C1_SDA */
 		>;
 	};
+
+	main_i2c2_pins_default: main-i2c2-pins-default {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x00B0, PIN_INPUT, 1)	// (P19) I2C2_SCL 
+			AM64X_IOPAD(0x00B4, PIN_INPUT, 1)	// (R21) I2C2_SDA 
+		>;
+	};
+
 
 	main_mcan0_pins_default: main-mcan0-pins-default {
 		pinctrl-single,pins = <
@@ -335,9 +371,72 @@
 
 	user_leds_pins_default: user-leds-pins-default {
 		pinctrl-single,pins = <
-			AM64X_IOPAD(0x003c, PIN_OUTPUT, 7)	/* (T20) GPMC0_AD0.GPIO0_15 */
-			AM64X_IOPAD(0x0040, PIN_OUTPUT, 7)	/* (U21) GPMC0_AD1.GPIO0_16 */
+			AM64X_IOPAD(0x0058, PIN_OUTPUT, 7)	/* (V21) GPMC0_AD7/BM_7/GPIO0_22/LED_STATUS_BLUE */
+			AM64X_IOPAD(0x0068, PIN_OUTPUT, 7)	/* (W20) GPMC0_AD11/BM_11/GPIO0_26/LED_STATUS_GREEN */
+			AM64X_IOPAD(0x0074, PIN_OUTPUT, 7)	/* (Y21) GPMC0_AD14/BM_14/GPIO0_29/LED_STATUS_WHITE */
+			AM64X_IOPAD(0x0078, PIN_OUTPUT, 7)	/* (Y20) GPMC0_AD15/BM_15/GPIO0_30/LED_STATUS_RED */
 		>;
+	};
+
+	main_spi1_pins_default: main-spi1-pins-default {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x0224, PIN_INPUT , 0)	/* (C14) SPI1_CLK  GPIO1_49  */
+			AM64X_IOPAD(0x021C, PIN_OUTPUT, 0)	/* (D14) SPI1_CS0  GPIO1_47  */ 
+			AM64X_IOPAD(0x0220, PIN_OUTPUT, 0)	/* (D14) SPI1_CS1  GPIO1_48  */
+			AM64X_IOPAD(0x0228, PIN_OUTPUT, 0)	/* (B15) SPI1_D0   GPIO1_50  */
+			AM64X_IOPAD(0x022C, PIN_INPUT , 0)	/* (A15) SPI1_D1   GPIO1_51  */
+		>;
+	};
+
+	gc9a01_pins: gc9a01-pins {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x0050, PIN_INPUT, 7) /* (U19)  GPMC0_AD5/BM_5/GPIO0_83/RST_LCD */
+			AM64X_IOPAD(0x0060, PIN_INPUT, 7) /* (T17)  GPMC0_AD9/BM_9/GPIO0_24/DC_LCD */
+		>;
+	};
+
+	touch_screen_pins_default: touch-screen-pins-default {
+		pinctrl-single,pins = <
+		   AM64X_IOPAD(0x007C, PIN_INPUT, 7) /* (R17) GPMC0_CLK/GPIO0_31/IRQ_TS_LCD */
+		   AM64X_IOPAD(0x004C, PIN_OUTPUT, 7) /* (R16) GPMC0_AD4/BM_4/GPIO0_82/RST_TS_LCD */
+		>;
+	};
+
+	user_gpio_connector: user-gpio-connector {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x0A8, PIN_OUTPUT, 7) /* (R19) GPIO0_41/GPIO_CN2_0 */
+			AM64X_IOPAD(0x088, PIN_OUTPUT, 7) /* (R18) GPIO0_33/GPIO_CN2_1 */
+			AM64X_IOPAD(0x094, PIN_INPUT, 7)  /* (T19) GPIO0_36/GPIO_CN2_2 */
+			AM64X_IOPAD(0x0AC, PIN_INPUT, 7)  /* (R20) GPIO0_42/GPIO_CN2_3 */
+			AM64X_IOPAD(0x23C, PIN_INPUT | INPUT_EN, 7) /* (A16) GPIO1_55/UART0_RTS/FR_BTN */
+			// TODO: GPIO1_54/INT_BTN
+			AM64X_IOPAD(0x270, PIN_INPUT | INPUT_EN, 7) /* (D18) GPIO1_68/EXT_BTN */
+		>;
+	};
+
+	pinctrl_gpio_fan: pinctrl-gpio-fan {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x070, PIN_OUTPUT, 7) /* (V18) GPMC0_AD13.GPIO0_28 */
+			// AM64X_IOPAD(0x070, PIN_OUTPUT, 3) /* (V18) GPMC0_AD13.GPIO0_28, 9 = PWM3_A0, 3 = EHRPWM3_A */
+		>;
+	};
+
+	wlan_en_pins_default: wlan-en-pins-default {
+		pinctrl-single,pins = <
+			AM64X_IOPAD(0x0A4, PIN_OUTPUT, 7) /* (N17) GPIO0_40*/
+		>;
+	};
+
+};
+
+&main_gpio0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&wlan_en_pins_default>;
+	gpio-wlan-en {
+		gpio-hog;
+		gpios = <40 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "m2_wlan_en";
 	};
 };
 
@@ -375,37 +474,128 @@
 	};
 };
 
+&main_i2c0 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&main_i2c0_pins_default>;
+	clock-frequency = <400000>;
+};
+
 &main_i2c1 {
 	status = "okay";
 	pinctrl-names = "default";
 	pinctrl-0 = <&main_i2c1_pins_default>;
 	clock-frequency = <400000>;
 
-	eeprom@51 {
-		compatible = "atmel,24c02";
-		pagesize = <16>;
-		reg = <0x51>;
+	gt911: touchscreen@5d {
+		compatible = "goodix,gt911";
+		reg = <0x5d>;
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&touch_screen_pins_default>;
+
+		interrupt-parent = <&main_gpio0>;
+		interrupts = <31 IRQ_TYPE_EDGE_RISING>;
+		reset-gpios = <&main_gpio0 82 GPIO_ACTIVE_HIGH>;
+		irq-gpios   = <&main_gpio0 31 GPIO_ACTIVE_HIGH>;
+
+		touchscreen-inverted-x;
+		touchscreen-inverted-y;
+		touchscreen-swapped-x-y;
 	};
 
-	led-controller@62 {
-		compatible = "nxp,pca9533";
-		reg = <0x62>;
-
-		led-3 {
-			label = "red:user";
-			type = <PCA9532_TYPE_LED>;
-		};
-
-		led-4 {
-			label = "green:user";
-			type = <PCA9532_TYPE_LED>;
-		};
-
-		led-5 {
-			label = "blue:user";
-			type = <PCA9532_TYPE_LED>;
-		};
+	memory_cb: eeprom@50 {
+		compatible = "atmel,24c1024";
+		pinctrl-names = "default";
+		pagesize = <256>;
+		reg = <0x50>;
 	};
+
+	memory_bb: eeprom@52 {
+		compatible = "atmel,24c1024";
+		pinctrl-names = "default";
+		pagesize = <256>;
+		reg = <0x52>;
+	};
+
+	tmp1075_1: lm75@48 {
+		compatible = "ti,tmp1075";
+		reg = <0x48>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+	
+	tmp1075_2: lm75@49 {
+		compatible = "ti,tmp1075";
+		reg = <0x49>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	tmp1075_3: lm75@4a {
+		compatible = "ti,tmp1075";
+		reg = <0x4a>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	tmp1075_4: lm75@4b {
+		compatible = "ti,tmp1075";
+		reg = <0x4b>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	tmp1075_5: lm75@4c {
+		compatible = "ti,tmp1075";
+		reg = <0x4c>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	tmp1075_6: lm75@4d {
+		compatible = "ti,tmp1075";
+		reg = <0x4d>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	tmp1075_7: lm75@4e {
+		compatible = "ti,tmp1075";
+		reg = <0x4e>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	tmp1075_8: lm75@4f {
+		compatible = "ti,tmp1075";
+		reg = <0x4f>;
+		status = "okay";
+		vs-supply = <&vdd_3v3>;
+		#thermal-sensor-cells = <0>;
+	};
+
+	emc2301: emc2301@2f {
+		compatible = "smsc,emc2301";
+		reg = <0x2f>;
+		status = "okay";
+		pwm-freq = <25000>;
+		#cooling-cells = <0x02>;
+	};
+};
+
+&main_i2c2 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&main_i2c2_pins_default>;
+	clock-frequency = <400000>;
 };
 
 &i2c_som_rtc {
@@ -413,14 +603,14 @@
 };
 
 &main_mcan0 {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default";
 	pinctrl-0 = <&main_mcan0_pins_default>;
 	phys = <&can_tc1>;
 };
 
 &main_mcan1 {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default";
 	pinctrl-0 = <&main_mcan1_pins_default>;
 	phys = <&can_tc2>;
@@ -455,19 +645,17 @@
 
 &pcie0_ep {
 	status = "disabled";
-	phys = <&serdes0_pcie_usb_link>;
-	phy-names = "pcie-phy";
-	num-lanes = <1>;
 };
 
 &pcie0_rc {
-	status = "disabled";
+	status = "okay";
 	pinctrl-names = "default";
 	pinctrl-0 = <&pcie0_pins_default>;
 	reset-gpios = <&main_gpio0 37 GPIO_ACTIVE_HIGH>;
 	phys = <&serdes0_pcie_usb_link>;
 	phy-names = "pcie-phy";
 	num-lanes = <1>;
+	max-link-speed = <2>;
 };
 
 &sdhci1 {
@@ -481,28 +669,272 @@
 };
 
 &serdes0 {
+	assigned-clock-parents = <&pcie_refclk0>, <&pcie_refclk0>, <&pcie_refclk0>;
+	
 	serdes0_pcie_usb_link: phy@0 {
 		reg = <0>;
 		cdns,num-lanes = <1>;
 		#phy-cells = <0>;
-		cdns,phy-type = <PHY_TYPE_USB3>;
+	        cdns,phy-type = <PHY_TYPE_PCIE>;
 		resets = <&serdes_wiz0 1>;
 	};
 };
 
 &serdes_ln_ctrl {
-	idle-states = <AM64_SERDES0_LANE0_USB>;
+	idle-states = <AM64_SERDES0_LANE0_PCIE0>;
 };
 
 &usbss0 {
-	ti,vbus-divider;
+	ti,usb2-only;
 };
 
 &usb0 {
+        status = "okay";
 	dr_mode = "host";
-	maximum-speed = "super-speed";
+	maximum-speed = "high-speed";
 	pinctrl-names = "default";
 	pinctrl-0 = <&main_usb0_pins_default>;
-	phys = <&serdes0_pcie_usb_link>;
-	phy-names = "cdns3,usb3-phy";
 };
+
+&main_spi1 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&main_spi1_pins_default>;
+	ti,pindir-d0-out-d1-in = <1>;
+	ti,spi-num-cs = <2>;
+	#address-cells = <1>;
+	#size-cells    = <0>;
+
+	gc9a01: gc9a01@1 {
+		compatible = "sitronix,st7789v";
+		reg = <1>;
+		pinctrl-names = "default";
+		pinctrl-0     = <&gc9a01_pins>;
+		dc-gpios    = <&main_gpio0 24 GPIO_ACTIVE_HIGH>; //INVERTED
+		reset-gpios = <&main_gpio0 83 GPIO_ACTIVE_LOW>;  //INVERTED
+		spi-max-frequency = <32000000>;
+		buswidth = <8>;
+		txbuflen = <32768>;
+		width    = <240>;
+		height   = <320>;
+		rotate   = <90>;
+		spi-cpol;
+		spi-cpha;
+		debug = <0x4000000>;
+	};
+
+	spidev@0 {
+		spi-max-frequency = <24000000>;
+		reg = <0>;
+		compatible = "rohm,dh2228fv";
+	};
+};
+
+&reserved_memory {
+	main_daq_ring_buffering_dma_memory_region: daq-c-ring-buffer@a5800000 {
+		compatible = "shared-dma-pool";
+		reg = <0x0 0xa5800000 0x0 0x4000000>;
+		no-map;
+	};
+};
+
+&serdes0_pcie_usb_link {
+	cdns,phy-type = <PHY_TYPE_PCIE>;
+};
+
+&serdes_refclk {
+	clock-frequency = <100000000>;
+};
+
+/*
+ * Assign pcie_refclk0 to serdes_wiz0 as ext_ref_clk.
+ * This makes sure that the clock generator gets enabled at the right time.
+ */
+&serdes_wiz0 {
+	clocks = <&k3_clks 162 0>, <&k3_clks 162 1>, <&pcie_refclk0>;
+};
+
+&thermal_zones {
+	main0_thermal: main0-thermal {
+		polling-delay-passive = <250>;	/* milliSeconds */
+		polling-delay = <500>;		/* milliSeconds */
+		thermal-sensors = <&main_vtm0 0>;
+
+		trips {
+			main0_thermal_trip0: main0-thermal-trip0 {
+				temperature = <50000>;  /* millicelsius */
+				hysteresis = <5000>;    /* millicelsius */
+				type = "active";
+			};
+
+			main0_thermal_trip1: main0-thermal-trip1 {
+				temperature = <70000>;  /* millicelsius */
+				hysteresis = <2000>;    /* millicelsius */
+				type = "active";
+			};
+
+		};
+
+		cooling-maps {
+			map0: map0 {
+				trip = <&main0_thermal_trip0>;
+				cooling-device = <&emc2301 0 6>;
+			};
+
+			map1: map1 {
+				trip = <&main0_thermal_trip1>;
+				cooling-device = <&emc2301 7 THERMAL_NO_LIMIT>;
+			};
+		};
+	};
+
+	// tmp1075_thermal {
+	// 	polling-delay-passive = <1000>;
+	// 	polling-delay = <1000>;
+
+	// 	thermal-sensors = <&tmp1075_1 &tmp1075_2 &tmp1075_3 &tmp1075_4 &tmp1075_5>;
+
+	// 	trips {
+	// 		trip1 {
+	// 			temperature = <50000>;
+	// 			hysteresis = <5000>;
+	// 			type = "passive";
+	// 		};
+	// 		trip2 {
+	// 			temperature = <70000>;
+	// 			hysteresis = <2000>;
+	// 			type = "critical";
+	// 		};
+	// 	};
+	// };
+};
+
+&main_spi2 {
+	status = "disabled";
+};
+
+&main_spi3 {
+	status = "disabled";
+};
+
+&main_spi4 {
+	status = "disabled";
+};
+
+&mcu_spi0 {
+	status = "disabled";
+};
+
+&mcu_spi1 {
+	status = "disabled";
+};
+
+&main_uart2 {
+	status = "disabled";
+};
+
+&main_uart3 {
+	status = "disabled";
+};
+
+&main_uart4 {
+	status = "disabled";
+};
+
+&main_uart5 {
+	status = "disabled";
+};
+
+&main_uart6 {
+	status = "disabled";
+};
+
+&mcu_uart0 {
+	status = "disabled";
+};
+
+&mcu_uart1 {
+	status = "disabled";
+};
+
+&mcu_i2c0 {
+	status = "disabled";
+};
+
+&mcu_i2c1 {
+	status = "disabled";
+};
+
+&main_mcan0 {
+	status = "disabled";
+};
+
+&main_mcan1 {
+	status = "disabled";
+};
+
+&cpu0 {
+	#cooling-cells = <0x02>;
+};
+
+&cpu1 {
+	#cooling-cells = <0x02>;
+};
+
+/*
+&ospi0 {
+	status = "okay";
+	serial_flash: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0x0>;
+		spi-tx-bus-width = <8>;
+		spi-rx-bus-width = <8>;
+		spi-max-frequency = <25000000>;
+		cdns,tshsl-ns = <60>;
+		cdns,tsd2d-ns = <60>;
+		cdns,tchsh-ns = <60>;
+		cdns,tslch-ns = <60>;
+		cdns,read-delay = <0>;
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "ospi.tiboot3";
+				reg = <0x0 0x100000>;
+			};
+
+			partition@100000 {
+				label = "ospi.tispl";
+				reg = <0x100000 0x200000>;
+			};
+
+			partition@300000 {
+				label = "ospi.u-boot";
+				reg = <0x300000 0x400000>;
+			};
+
+			partition@700000 {
+				label = "ospi.env";
+				reg = <0x700000 0x20000>;
+			};
+
+			partition@720000 {
+				label = "ospi.env.backup";
+				reg = <0x720000 0x20000>;
+			};
+
+			partition@800000 {
+				label = "ospi.rootfs";
+				reg = <0x800000 0x37c0000>;
+			};
+
+			partition@3fc0000 {
+				label = "ospi.phypattern";
+				reg = <0x3fc0000 0x40000>;
+			};
+		};
+	};
+};
+*/
