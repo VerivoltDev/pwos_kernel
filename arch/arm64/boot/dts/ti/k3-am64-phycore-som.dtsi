@@ -58,6 +58,8 @@
 			no-map;
 		};
 
+
+
 		main_r5fss0_core1_memory_region: r5f-memory@a1100000 {
 			compatible = "shared-dma-pool";
 			reg = <0x00 0xa1100000 0x00 0xf00000>;
@@ -105,6 +107,13 @@
 			alignment = <0x1000>;
 			no-map;
 		};
+
+	main_daq_ring_buffering_dma_memory_region: daq-c-ring-buffer@a5800000 {
+		compatible = "shared-dma-pool";
+		reg = <0x0 0xa5800000 0x0 0x4000000>;
+		no-map;
+	};
+
 	};
 
 	leds {
@@ -358,25 +367,29 @@
 &main_r5fss0_core0 {
 	mboxes = <&mailbox0_cluster2 &mbox_main_r5fss0_core0>;
 	memory-region = <&main_r5fss0_core0_dma_memory_region>,
-			<&main_r5fss0_core0_memory_region>;
+       <&r5f0_0_sram>;
+        
 };
 
 &main_r5fss0_core1 {
 	mboxes = <&mailbox0_cluster2 &mbox_main_r5fss0_core1>;
 	memory-region = <&main_r5fss0_core1_dma_memory_region>,
-			<&main_r5fss0_core1_memory_region>;
+			<&main_r5fss0_core1_memory_region>,
+       <&r5f0_1_sram>;
 };
 
 &main_r5fss1_core0 {
 	mboxes = <&mailbox0_cluster4 &mbox_main_r5fss1_core0>;
 	memory-region = <&main_r5fss1_core0_dma_memory_region>,
-			<&main_r5fss1_core0_memory_region>;
+			<&main_r5fss1_core0_memory_region>,
+       <&r5f1_0_sram>;
 };
 
 &main_r5fss1_core1 {
 	mboxes = <&mailbox0_cluster4 &mbox_main_r5fss1_core1>;
 	memory-region = <&main_r5fss1_core1_dma_memory_region>,
-			<&main_r5fss1_core1_memory_region>;
+			<&main_r5fss1_core1_memory_region>,
+       <&r5f1_1_sram>;
 };
 
 &mcu_gpio0 {
@@ -386,7 +399,8 @@
 &mcu_m4fss {
 	mboxes = <&mailbox0_cluster6 &mbox_m4_0>;
 	memory-region = <&mcu_m4fss_dma_memory_region>,
-			<&mcu_m4fss_memory_region>;
+			<&mcu_m4fss_memory_region>,
+       <&m4f_sram>;
 };
 
 &ospi0 {
