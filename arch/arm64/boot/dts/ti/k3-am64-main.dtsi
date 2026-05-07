@@ -24,6 +24,30 @@
 		#size-cells = <1>;
 		ranges = <0x0 0x00 0x70000000 0x200000>;
 
+		m4f_sram: m4f_sram@40000 {
+			reg = <0x40000 0x40000>;
+		};
+
+		r5f0_0_sram: r5f_0_0_sram@80000 {
+			reg = <0x80000 0x40000>;
+		};
+
+		r5f0_1_sram: r5f_0_1_sram@C0000 {
+			reg = <0xC0000 0x40000>;
+		};
+
+		r5f1_0_sram: r5f_1_0_sram@100000 {
+			reg = <0x100000 0x40000>;
+		};
+
+		r5f1_1_sram: r5f_1_1_sram@140000 {
+			reg = <0x140000 0x40000>;
+		};
+
+		r5f0_0_shared: r5f_1_1_sram@180000 {
+			reg = <0x180000 0x40000>;
+		};
+
 		tfa-sram@1c0000 {
 			reg = <0x1c0000 0x20000>;
 		};
@@ -759,6 +783,7 @@
 			ti,atcm-enable = <1>;
 			ti,btcm-enable = <1>;
 			ti,loczrama = <1>;
+		        sram = <&r5f0_0_sram>;
 		};
 
 		main_r5fss0_core1: r5f@78200000 {
@@ -774,6 +799,7 @@
 			ti,atcm-enable = <1>;
 			ti,btcm-enable = <1>;
 			ti,loczrama = <1>;
+		        sram = <&r5f0_1_sram>;
 		};
 	};
 
@@ -801,6 +827,7 @@
 			ti,atcm-enable = <1>;
 			ti,btcm-enable = <1>;
 			ti,loczrama = <1>;
+		        sram = <&r5f1_0_sram>;
 		};
 
 		main_r5fss1_core1: r5f@78600000 {
@@ -816,6 +843,7 @@
 			ti,atcm-enable = <1>;
 			ti,btcm-enable = <1>;
 			ti,loczrama = <1>;
+		        sram = <&r5f1_1_sram>;
 		};
 	};
 
